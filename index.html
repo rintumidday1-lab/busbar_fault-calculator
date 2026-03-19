@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Advanced Busbar Fault Level Calculator — IEC 60909</title>
+  <meta name="description" content="Professional IEC 60909 busbar fault level calculator for industrial power systems." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ─── HEADER ─────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M16 2L4 8V16C4 22.63 9.28 28.82 16 30C22.72 28.82 28 22.63 28 16V8L16 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M12 16L15 19L21 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">BUSBAR FAULT CALC</span>
+          <span class="brand-sub">IEC 60909 — Advanced Analysis</span>
+        </div>
+      </div>
+      <div class="header-controls">
+        <button class="btn-icon" id="themeToggle" title="Toggle theme" aria-label="Toggle dark/light mode">
+          <svg id="iconMoon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+        <button class="btn-reset" id="resetBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-4"/></svg>
+          Reset
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ─── MAIN ──────────────────────────────────────────────── -->
+  <main class="main-container">
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <span class="status-dot" id="statusDot"></span>
+      <span id="statusText">Enter parameters and click Calculate to begin analysis</span>
+    </div>
+
+    <!-- ── SECTION 1: SYSTEM CONFIG ── -->
+    <section class="card" id="secSystem">
+      <div class="card-header">
+        <div class="card-number">01</div>
+        <div>
+          <h2 class="card-title">System Configuration</h2>
+          <p class="card-desc">Define the base network voltage, frequency and operating mode</p>
+        </div>
+      </div>
+      <div class="card-body grid-3">
+
+        <div class="field-group">
+          <label class="field-label" for="voltage">
+            Bus Voltage
+            <span class="tooltip-trigger" data-tip="Nominal line-to-line voltage of the busbar under study.">?</span>
+          </label>
+          <div class="select-wrap">
+            <select id="voltage" class="field-input">
+              <option value="415">415 V</option>
+              <option value="400">400 V</option>
+              <option value="690">690 V</option>
+              <option value="11000" selected>11 kV</option>
+              <option value="33000">33 kV</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="frequency">
+            Frequency
+            <span class="tooltip-trigger" data-tip="System frequency — 50 Hz (IEC) or 60 Hz (ANSI).">?</span>
+          </label>
+          <div class="select-wrap">
+            <select id="frequency" class="field-input">
+              <option value="50" selected>50 Hz</option>
+              <option value="60">60 Hz</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="mode">
+            Operating Mode
+            <span class="tooltip-trigger" data-tip="Select the source configuration contributing to fault current.">?</span>
+          </label>
+          <div class="select-wrap">
+            <select id="mode" class="field-input">
+              <option value="grid">Grid Only</option>
+              <option value="dg">DG Only</option>
+              <option value="both" selected>Grid + DG (Parallel)</option>
+            </select>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 2: TRANSFORMER ── -->
+    <section class="card" id="secTransformer">
+      <div class="card-header">
+        <div class="card-number">02</div>
+        <div>
+          <h2 class="card-title">Transformer Parameters</h2>
+          <p class="card-desc">Supply transformer feeding the busbar</p>
+        </div>
+      </div>
+      <div class="card-body grid-3">
+
+        <div class="field-group">
+          <label class="field-label" for="trRating">
+            Rating (kVA)
+            <span class="tooltip-trigger" data-tip="Transformer nameplate kVA/MVA rating.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="trRating" class="field-input" value="1000" min="1" placeholder="e.g. 1000" />
+            <span class="unit-badge">kVA</span>
+          </div>
+          <span class="field-error" id="err-trRating"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="trImpedance">
+            Impedance (%)
+            <span class="tooltip-trigger" data-tip="Short circuit impedance Uk% from nameplate. Typical: 4–6% for distribution.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="trImpedance" class="field-input" value="5" min="0.1" max="20" step="0.1" placeholder="e.g. 5" />
+            <span class="unit-badge">%</span>
+          </div>
+          <span class="field-error" id="err-trImpedance"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="srcFaultLevel">
+            Source Fault Level (MVA)
+            <span class="tooltip-trigger" data-tip="Grid fault level at HV terminals. Leave 0 for infinite bus assumption.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="srcFaultLevel" class="field-input" value="0" min="0" step="1" placeholder="0 = infinite bus" />
+            <span class="unit-badge">MVA</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 3: GENERATOR ── -->
+    <section class="card" id="secGenerator">
+      <div class="card-header">
+        <div class="card-number">03</div>
+        <div>
+          <h2 class="card-title">Generator / DG Parameters</h2>
+          <p class="card-desc">On-site diesel generator or distributed generation unit</p>
+        </div>
+        <label class="toggle-switch" title="Enable Generator contribution">
+          <input type="checkbox" id="genEnable" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="card-body grid-3" id="genInputs">
+
+        <div class="field-group">
+          <label class="field-label" for="genRating">
+            Rating (kVA)
+            <span class="tooltip-trigger" data-tip="Generator nameplate kVA/MVA rating.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="genRating" class="field-input" value="500" min="1" placeholder="e.g. 500" />
+            <span class="unit-badge">kVA</span>
+          </div>
+          <span class="field-error" id="err-genRating"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="genXd">
+            Subtransient Reactance X&quot;d
+            <span class="tooltip-trigger" data-tip="Subtransient reactance (per unit). Typical synchronous generators: 0.10–0.25 pu.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="genXd" class="field-input" value="0.2" min="0.05" max="0.5" step="0.01" placeholder="e.g. 0.2" />
+            <span class="unit-badge">pu</span>
+          </div>
+          <span class="field-error" id="err-genXd"></span>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 4: MOTOR CONTRIBUTION ── -->
+    <section class="card" id="secMotor">
+      <div class="card-header">
+        <div class="card-number">04</div>
+        <div>
+          <h2 class="card-title">Motor Contribution</h2>
+          <p class="card-desc">Induction motor back-fed fault current (IEC 60909 §4.3)</p>
+        </div>
+        <label class="toggle-switch" title="Enable Motor contribution">
+          <input type="checkbox" id="motorEnable" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="card-body grid-4" id="motorInputs">
+
+        <div class="field-group">
+          <label class="field-label" for="totalLoad">
+            Total Connected Load
+            <span class="tooltip-trigger" data-tip="Total installed kW load on the busbar.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="totalLoad" class="field-input" value="600" min="1" placeholder="e.g. 600" />
+            <span class="unit-badge">kW</span>
+          </div>
+          <span class="field-error" id="err-totalLoad"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="motorPct">
+            Motor Load (%)
+            <span class="tooltip-trigger" data-tip="Percentage of total load that is motor load. Typically 60–80% in industrial plants.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="motorPct" class="field-input" value="70" min="0" max="100" step="1" placeholder="e.g. 70" />
+            <span class="unit-badge">%</span>
+          </div>
+          <span class="field-error" id="err-motorPct"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="motorPf">
+            Power Factor
+            <span class="tooltip-trigger" data-tip="Motor load power factor. Typical induction motor PF: 0.80–0.90.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="motorPf" class="field-input" value="0.85" min="0.5" max="1" step="0.01" placeholder="e.g. 0.85" />
+            <span class="unit-badge">pf</span>
+          </div>
+          <span class="field-error" id="err-motorPf"></span>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="motorK">
+            Contribution Factor k
+            <span class="tooltip-trigger" data-tip="Motor fault current multiplier. IEC 60909 recommends k=4 for large motors, k=5 for small motors.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="motorK" class="field-input" value="4" min="1" max="8" step="0.5" placeholder="e.g. 4" />
+            <span class="unit-badge">×</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── SECTION 5: CABLE IMPEDANCE ── -->
+    <section class="card" id="secCable">
+      <div class="card-header">
+        <div class="card-number">05</div>
+        <div>
+          <h2 class="card-title">Cable Impedance <span class="badge-optional">Optional</span></h2>
+          <p class="card-desc">Feeder cable between source and busbar (reduces fault level)</p>
+        </div>
+        <label class="toggle-switch" title="Include cable impedance">
+          <input type="checkbox" id="cableEnable" />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="card-body grid-3" id="cableInputs" style="display:none">
+
+        <div class="field-group">
+          <label class="field-label" for="cableLen">
+            Length
+            <span class="tooltip-trigger" data-tip="One-way cable run length.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="cableLen" class="field-input" value="50" min="0" step="1" placeholder="e.g. 50" />
+            <span class="unit-badge">m</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cableR">
+            Resistance (R)
+            <span class="tooltip-trigger" data-tip="Cable resistance per km. From cable datasheet (mΩ/m).">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="cableR" class="field-input" value="0.387" min="0" step="0.001" placeholder="e.g. 0.387" />
+            <span class="unit-badge">Ω/km</span>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="cableX">
+            Reactance (X)
+            <span class="tooltip-trigger" data-tip="Cable reactance per km. Typical: 0.07–0.12 Ω/km.">?</span>
+          </label>
+          <div class="input-unit-wrap">
+            <input type="number" id="cableX" class="field-input" value="0.085" min="0" step="0.001" placeholder="e.g. 0.085" />
+            <span class="unit-badge">Ω/km</span>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ── CALCULATE BUTTON ── -->
+    <div class="calc-action-row">
+      <button class="btn-calculate" id="calcBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        Run Fault Analysis
+      </button>
+    </div>
+
+    <!-- ── RESULTS DASHBOARD ── -->
+    <section id="resultsSection" class="results-hidden">
+
+      <div class="results-header">
+        <h2 class="results-title">Analysis Results</h2>
+        <div class="results-meta" id="resultsMeta"></div>
+        <button class="btn-pdf" id="pdfBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          Download PDF Report
+        </button>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi-card kpi-primary">
+          <div class="kpi-icon">⚡</div>
+          <div class="kpi-value" id="kpiTotalI">—</div>
+          <div class="kpi-label">Total Fault Current</div>
+          <div class="kpi-unit">kA (rms)</div>
+        </div>
+        <div class="kpi-card kpi-warning">
+          <div class="kpi-icon">🔆</div>
+          <div class="kpi-value" id="kpiFaultMVA">—</div>
+          <div class="kpi-label">Fault Level</div>
+          <div class="kpi-unit">MVA</div>
+        </div>
+        <div class="kpi-card kpi-danger">
+          <div class="kpi-icon">📈</div>
+          <div class="kpi-value" id="kpiPeak">—</div>
+          <div class="kpi-label">Peak Current</div>
+          <div class="kpi-unit">kA (peak)</div>
+        </div>
+        <div class="kpi-card kpi-info">
+          <div class="kpi-icon">🔌</div>
+          <div class="kpi-value" id="kpiIrated">—</div>
+          <div class="kpi-label">Rated Current</div>
+          <div class="kpi-unit">A (full load)</div>
+        </div>
+      </div>
+
+      <!-- Breakdown + Chart -->
+      <div class="results-split">
+
+        <!-- Breakdown table -->
+        <div class="card breakdown-card">
+          <div class="card-header">
+            <div class="card-number">∑</div>
+            <div>
+              <h2 class="card-title">Contribution Breakdown</h2>
+              <p class="card-desc">Per-source fault current contributions</p>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="breakdown-table" id="breakdownTable">
+              <!-- populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Pie chart -->
+        <div class="card chart-card">
+          <div class="card-header">
+            <div class="card-number">◕</div>
+            <div>
+              <h2 class="card-title">Contribution Share</h2>
+              <p class="card-desc">Percentage by source</p>
+            </div>
+          </div>
+          <div class="card-body chart-body">
+            <canvas id="contribChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Equation trace -->
+      <div class="card" id="equationCard">
+        <div class="card-header">
+          <div class="card-number">fx</div>
+          <div>
+            <h2 class="card-title">Calculation Trace</h2>
+            <p class="card-desc">IEC 60909 equations applied</p>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="eq-grid" id="equationGrid"></div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ─── FOOTER ───────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="footer-logo">⚡</div>
+      <div class="footer-text">
+        <span>Prepared by <strong>Rintu Midday</strong></span>
+        <span class="footer-sep">·</span>
+        <span>IEC 60909 Fault Level Analysis</span>
+        <span class="footer-sep">·</span>
+        <span>All calculations for reference only — verify with qualified engineer</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Tooltip overlay -->
+  <div id="tooltipBox" class="tooltip-box" role="tooltip"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
